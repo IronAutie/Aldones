@@ -23,9 +23,9 @@
 // Each bit follows the same four phases as the Sullivan link:
 // set data, raise clock, wait for ack high, lower clock, wait
 // for ack low. When all 1152 bytes have been taken, Keller
-// answers ACK (0x06) on the serial line. A bad sandwich, bad
-// base64, bad magic, or bad checksum answers NAK (0x15) and
-// nothing is forwarded.
+// answers ACK (0x06) on the serial line. A refusal answers a
+// letter naming the failing check (S/B/M/C, or G when the
+// intake gap timer fires) and nothing is forwarded.
 //
 // In this edition 0xA5 opens the packet intake. The single
 // byte knock of the HardwarePipe edition is not carried here:
@@ -60,6 +60,16 @@ static const int STRAP_PIN = D1;        // in: test select
 static const uint8_t OOB_MARKER = 0xA5;
 static const uint8_t PKT_ACK = 0x06;
 static const uint8_t PKT_NAK = 0x15;
+// Diagnostic refusal letters (2026-12-16 bench session): Keller
+// answers one of these instead of a bare NAK so the sender can
+// name the failing check. 'S' closing marker wrong, 'B' base64
+// decode failed, 'M' magic failed, 'C' checksum failed, 'G' the
+// intake gap timer fired (sender starved mid-packet).
+static const uint8_t NAK_SANDWICH = 'S';
+static const uint8_t NAK_BASE64   = 'B';
+static const uint8_t NAK_MAGIC    = 'M';
+static const uint8_t NAK_CKSUM    = 'C';
+static const uint8_t NAK_GAP      = 'G';
 
 static const unsigned long TEST_PAUSE_MS = 100;
 static const unsigned long HALT_MS  = 500;
@@ -178,10 +188,10 @@ static bool aldonesService(uint8_t c) {
   }
   // The closing marker.
   b64Count = -1;
-  if (c != OOB_MARKER || !decodeStored() || !magicOk() || !checksumOk()) {
-    Serial.write(PKT_NAK);
-    return true;
-  }
+  if (c != OOB_MARKER)   { Serial.write(NAK_SANDWICH); return true; }
+  if (!decodeStored())   { Serial.write(NAK_BASE64);   return true; }
+  if (!magicOk())        { Serial.write(NAK_MAGIC);    return true; }
+  if (!checksumOk())     { Serial.write(NAK_CKSUM);    return true; }
   forwardToCorner();
   Serial.write(PKT_ACK);
   return true;
@@ -209,7 +219,7 @@ void setup() {
 void loop() {
   if (b64Count >= 0 && millis() - intakeLastMs > INTAKE_GAP_MS) {
     b64Count = -1;                      // sender died mid-packet
-    Serial.write(PKT_NAK);
+    Serial.write(NAK_GAP);
     digitalWrite(LED_PIN, HIGH);
   }
   if (digitalRead(STRAP_PIN) == HIGH) {
@@ -219,7 +229,7 @@ void loop() {
     delay(TEST_PAUSE_MS);
     return;
   }
-  if (Serial.available() > 0) {
+  while (Serial.available() > 0) {
     uint8_t c = (uint8_t)Serial.read();
     digitalWrite(LED_PIN, LOW);
     if (!aldonesService(c)) {

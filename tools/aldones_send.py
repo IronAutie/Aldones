@@ -48,6 +48,20 @@ WILDCARD = 0xFFFFFFFFFFFFFFFF
 MARKER = 0xA5
 ACK = 0x06
 NAK = 0x15
+# Diagnostic refusal letters from Keller (2026-12-16): each
+# names the check that refused the packet.
+REFUSALS = {
+    ord('S'): "S: the closing byte was not the 0xA5 marker "
+              "(stream length or alignment is off)",
+    ord('B'): "B: base64 decode failed (a symbol outside the "
+              "alphabet reached Keller)",
+    ord('M'): "M: magic failed (decoded bytes are not an "
+              "Aldones packet where Keller expected one)",
+    ord('C'): "C: checksum failed (packet decoded cleanly but "
+              "its contents do not match its checksum)",
+    ord('G'): "G: intake gap (bytes stopped arriving for over "
+              "five seconds mid-packet)",
+}
 BOOT_WAIT_S = 5
 VERDICT_WAIT_S = 60   # 1152 bytes over a bit handshake takes a while
 
@@ -111,7 +125,7 @@ def self_test():
     return 0
 
 
-def send(port, stored):
+def send(port, stored, pace_ms=0):
     packet = wrap(stored)
     f = os.open(port, os.O_RDWR)
     try:
@@ -119,8 +133,14 @@ def send(port, stored):
         time.sleep(BOOT_WAIT_S)
         sent = 0
         while sent < len(packet):
-            sent += os.write(f, packet[sent:])
+            if pace_ms:
+                sent += os.write(f, packet[sent:sent + 64])
+                termios.tcdrain(f)
+                time.sleep(pace_ms / 1000.0)
+            else:
+                sent += os.write(f, packet[sent:])
         termios.tcdrain(f)
+        t_sent = time.time()
         print(f"sent {len(packet)} bytes; waiting for Keller's verdict")
         deadline = time.time() + VERDICT_WAIT_S
         while time.time() < deadline:
@@ -130,6 +150,10 @@ def send(port, stored):
             if not r:
                 continue
             b = os.read(f, 1)
+            if b and b[0] in REFUSALS:
+                print(f"refused after {time.time() - t_sent:.2f} s: "
+                      + REFUSALS[b[0]])
+                return 1
             if b == bytes([ACK]):
                 print("ACK: Keller checked the packet and the "
                       "corner stone took every bit")
@@ -151,6 +175,7 @@ def main(argv):
         return self_test()
     port = "/dev/ttyACM0"
     path = None
+    pace_ms = 0
     i = 1
     while i < len(argv):
         if argv[i] == "--port" and i + 1 < len(argv):
@@ -158,6 +183,9 @@ def main(argv):
             i += 2
         elif argv[i] == "--file" and i + 1 < len(argv):
             path = argv[i + 1]
+            i += 2
+        elif argv[i] == "--pace" and i + 1 < len(argv):
+            pace_ms = int(argv[i + 1])
             i += 2
         else:
             print(__doc__)
@@ -171,7 +199,7 @@ def main(argv):
             return 2
     else:
         stored, _ = build_test_packet()
-    return send(port, stored)
+    return send(port, stored, pace_ms)
 
 
 if __name__ == "__main__":
