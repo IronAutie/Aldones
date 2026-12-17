@@ -8,7 +8,10 @@ Keeper is the front door (named for the Keeper of the
 Arilinn Tower on Darkover; on the bench, Keller fills the
 role). The Keeper is a C6 until succeeded by a C5 (ruled
 2026-12-17); the corner starstone is where packets and
-wired control enter the constellation.
+wired control enter the constellation. The frame and data
+stones of the first machine are likewise C6s (ruled
+2026-12-17): Arilinn is an all-C6 machine, and the C5
+succession comes later.
 
 Aldones is the general design. The first machine built to
 it is named Arilinn (ruled 2026-12-17), for the Tower her
