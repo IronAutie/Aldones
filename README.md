@@ -9,6 +9,10 @@ Arilinn Tower on Darkover; on the bench, Keller fills the
 role); the corner starstone is where packets and wired
 control enter the constellation.
 
+Aldones is the general design. The first machine built to
+it is named Arilinn (ruled 2026-12-17), for the Tower her
+Keeper keeps.
+
 ## The packet
 
 In storage, a packet is whole: **1152 bytes** = 96 bytes of
