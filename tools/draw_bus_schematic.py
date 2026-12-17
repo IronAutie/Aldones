@@ -47,7 +47,7 @@ ax.text(55, 80.7, "Shared buses, internal decode at every receiver, one engaged 
 
 # ---------------------------------------------------------------- Keller
 box(4, 62, 30, 13.5, "KELLER", ["XIAO ESP32C6 — the loader",
-                                "7 of 11 edge lines used",
+                                "10 of 11 edge lines used",
                                 "tile upload by UDP (air)"])
 for yy, lab in [(72.5, "ADDR 5"), (69.3, "OE"), (66.1, "COMMO")]:
     hline(34, 38, yy, lw=1.4)
@@ -73,7 +73,7 @@ ax.text(6, 77.6, "UDP tile upload — the air hop, no pin", ha="left",
 
 # ---------------------------------------------------------------- frame stones
 box(44, 49.5, 24, 11, "FRAME STONE 1", ["decodes ADDR internally",
-                                        "11 lines, tally below"])
+                                        "10 lines, tally below"])
 box(76, 49.5, 24, 11, "FRAME STONES 2–8", ["same shared lines",
                                            "engage on their number"],
     fc="#f2f4f6", ec=FAINT, tc="#5a636d")
@@ -91,31 +91,37 @@ hline(18, 100, 41.3, lw=1.6)                   # commo bus for the chain
 vline(50, 41.3, 49.5, lw=1.6)                  # commo out of frame stone 1's bottom
 ax.text(60, 39.3, "COMMO 1 (continued) — the frame stone's one bidirectional pin serves both hops",
         ha="center", fontsize=8.6, fontweight="bold")
-hline(18, 100, 36.8, c=OPEN, lw=1.3, ls=(0, (6, 2)))
-ax.text(60, 34.8, "STATE — analog rungs on A0 (States.h) · who drives it: OPEN ITEM",
-        ha="center", fontsize=8.6, color=OPEN, fontweight="bold")
-vline(64, 36.8, 49.5, c=OPEN, lw=1.1, ls=(0, (6, 2)))  # state stub from frame stone 1
 
 # ---------------------------------------------------------------- data stones
 for i, dx in enumerate((20, 46, 72)):
     if i == 2:
         box(dx, 18, 24, 10, "DATA STONE 16", ["… stones 3–15 as drawn …",
-                                              "6 signal lines"],
+                                              "8 signal lines"],
             fc="#f2f4f6", ec=FAINT, tc="#5a636d")
     else:
-        box(dx, 18, 24, 10, f"DATA STONE {i+1}", ["ADDR 4 in · COMMO · A0 state",
-                                                  "6 signal lines"])
+        box(dx, 18, 24, 10, f"DATA STONE {i+1}", ["ADDR 4 in · COMMO · PHASE 3 below",
+                                                  "8 signal lines"])
     cx = dx + 12
-    vline(cx - 4, 28, 44.5, c=BUS, lw=1.6); dot(cx - 4, 44.5)
-    vline(cx, 28, 41.3, lw=1.3);            dot(cx, 41.3)
-    vline(cx + 4, 28, 36.8, c=OPEN, lw=1.1, ls=(0, (6, 2))); dot(cx + 4, 36.8)
+    vline(cx - 3, 28, 44.5, c=BUS, lw=1.6); dot(cx - 3, 44.5)
+    vline(cx + 3, 28, 41.3, lw=1.3);        dot(cx + 3, 41.3)
+    vline(cx, 15, 18, c=INK, lw=1.4);       dot(cx, 15)
+
+# ---------------------------------------------------------------- run phase
+# Keller's 3 lines, down the left margin and along the bottom,
+# wired in parallel to every data stone.
+hline(2.2, 4, 64, lw=1.8)
+vline(2.2, 15, 64, lw=1.8)
+hline(2.2, 100, 15, lw=1.8)
+ax.plot([4.5, 7.7], [13.5, 16.5], color=INK, lw=1.6)
+ax.text(59, 16.4, "RUN PHASE 3 — Keller's lines, in parallel to all data stones (Phase.h)",
+        ha="center", fontsize=8.6, fontweight="bold")
 
 # ---------------------------------------------------------------- notes
 notes = [
     "Reports (Status.h):  5 pulses = success · 3 = failure · silence = no report · any other count = garbled.",
     "Anything not exactly success resets the whole machine; the rate is then adjusted as a design change.",
     "Machine-wide commons are power, ground, and RF only — not drawn.  Keller's handshaking lines serve Sullivan (HardwarePipe), not frame loading.",
-    "Tallies:  Keller 7 / 11 · Frame stone 11 / 11 · Data stone 6.   Andrew Fine · Aldones · drawn 2026-12-16.",
+    "Tallies:  Keller 10 / 11 · Frame stone 10 / 11 · Data stone 8.   Andrew Fine · Aldones · drawn 2026-12-16.",
 ]
 for i, s in enumerate(notes):
     ax.text(4, 11.5 - 3.0*i, s, fontsize=8.8, color="#333333", va="center")
