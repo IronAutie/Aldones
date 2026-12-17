@@ -1,6 +1,6 @@
 // States.h -- RETIRED 2026-12-16, kept for the record.
 // The analog state ladder lost its last reader when the
-// run phase moved to Keller's 3 wired lines (Phase.h, see
+// run phase moved to the Keeper's 3 wired lines (Phase.h, see
 // Signals.h): a data stone needs no A0, at load time the
 // commo strobe is its signal, and at run time the phase
 // arrives wired. The bands and helpers below stand as the

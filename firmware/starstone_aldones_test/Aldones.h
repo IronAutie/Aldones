@@ -2,12 +2,12 @@
 // The signaling the packets travel under: see Signals.h
 // (shared buses, internal decode, the bidirectional commo
 // lines) and Signals.md. The run-time phase: see Phase.h
-// (three lines, Keller-driven, to all data stones;
+// (three lines, Keeper-driven, to all data stones;
 // States.h is the retired analog ladder). The turn
 // counter: see Counter.h. The load
 // report, pulse counts on the commo line: see Status.h.
 //
-// Keller uploads the tile to the frame stone by UDP, and
+// the Keeper uploads the tile to the frame stone by UDP, and
 // the frame stone relays it onward by UDP to its data
 // stones: multihop, no wired data path anywhere. The
 // wired lines carry no packet data; they select, latch,
@@ -33,7 +33,7 @@
 //
 // On the Python-to-Keller serial leg the stored packet crosses
 // whole, as 1536 base64 symbols sandwiched between 0xA5
-// markers. Keller splits it for the air; starstones join what
+// markers. The Keeper splits it for the air; starstones join what
 // they receive back into the stored form.
 //
 // Not yet ruled: the UTF-16 byte order on the wire, and the

@@ -45,8 +45,8 @@ ax.text(55, 83.4, "ALDONES — BUS SCHEMATIC (TYPICAL DEVICES)", ha="center",
 ax.text(55, 80.7, "Shared buses, internal decode at every receiver, one engaged talker at a time — per Signals.md / Signals.h",
         ha="center", fontsize=9.3, color="#444444")
 
-# ---------------------------------------------------------------- Keller
-box(4, 62, 30, 13.5, "KELLER", ["XIAO ESP32C6 — the loader",
+# ---------------------------------------------------------------- Keeper
+box(4, 62, 30, 13.5, "KEEPER", ["the loader: Keller (XIAO C6) fills the role",
                                 "10 of 11 edge lines used",
                                 "tile upload by UDP (air)"])
 for yy, lab in [(72.5, "ADDR 5"), (69.3, "OE"), (66.1, "COMMO")]:
@@ -64,7 +64,7 @@ ax.annotate("", xy=(74, 66.1), xytext=(68, 66.1),
 ax.text(79, 64.0, "COMMO 1 — bidirectional, open-drain: strobe down, pulse-count report back",
         ha="center", fontsize=8.6, fontweight="bold", color=INK)
 
-# UDP air hop: Keller top, arcing over the buses to frame stone 1's top edge
+# UDP air hop: Keeper top, arcing over the buses to frame stone 1's top edge
 ax.add_patch(FancyArrowPatch((24, 75.6), (52, 61.2),
              connectionstyle="arc3,rad=-0.22", arrowstyle="-|>",
              mutation_scale=16, color=AIR, lw=1.6, linestyle=(0, (5, 3))))
@@ -107,13 +107,13 @@ for i, dx in enumerate((20, 46, 72)):
     vline(cx, 15, 18, c=INK, lw=1.4);       dot(cx, 15)
 
 # ---------------------------------------------------------------- run phase
-# Keller's 3 lines, down the left margin and along the bottom,
+# The Keeper's 3 lines, down the left margin and along the bottom,
 # wired in parallel to every data stone.
 hline(2.2, 4, 64, lw=1.8)
 vline(2.2, 15, 64, lw=1.8)
 hline(2.2, 100, 15, lw=1.8)
 ax.plot([4.5, 7.7], [13.5, 16.5], color=INK, lw=1.6)
-ax.text(59, 16.4, "RUN PHASE 3 — Keller's lines, in parallel to all data stones (Phase.h)",
+ax.text(59, 16.4, "RUN PHASE 3 — the Keeper's lines, in parallel to all data stones (Phase.h)",
         ha="center", fontsize=8.6, fontweight="bold")
 
 # ---------------------------------------------------------------- notes
@@ -121,7 +121,7 @@ notes = [
     "Reports (Status.h):  5 pulses = success · 3 = failure · silence = no report · any other count = garbled.",
     "Anything not exactly success resets the whole machine; the rate is then adjusted as a design change.",
     "Machine-wide commons are power, ground, and RF only — not drawn.  No three-line handshaking anywhere: data moves by multihop UDP; the wires carry control only.",
-    "Tallies:  Keller 10 / 11 · Frame stone 10 / 11 · Data stone 8.   Andrew Fine · Aldones · drawn 2026-12-16.",
+    "Tallies:  Keeper 10 / 11 · Frame stone 10 / 11 · Data stone 8.   Andrew Fine · Aldones · drawn 2026-12-16.",
 ]
 for i, s in enumerate(notes):
     ax.text(4, 11.5 - 3.0*i, s, fontsize=8.8, color="#333333", va="center")

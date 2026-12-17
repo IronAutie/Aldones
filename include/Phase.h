@@ -2,9 +2,9 @@
 //
 // Three digital lines carry the phase number in binary,
 // low line first: line A is bit 0, line B is bit 1, line C
-// is bit 2. At run time Keller drives these lines, wired
+// is bit 2. At run time the Keeper drives these lines, wired
 // in parallel to all data stones (see Signals.h): the
-// phase is Keller's to announce and every stone reads the
+// phase is the Keeper's to announce and every stone reads the
 // same code, so the change of the code is the
 // synchronizing event.
 //

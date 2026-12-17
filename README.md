@@ -3,9 +3,11 @@
 A deterministic dataflow co-processor built from XIAO
 ESP32C6/C5 boards ("starstones"), designed by Andrew Fine,
 2026-12-16. A consumer peripheral meant to be driven by an
-AI: SCSI command discipline over a USB transport. Keller is
-the front door; the corner starstone is where packets and
-wired control enter the constellation.
+AI: SCSI command discipline over a USB transport. The
+Keeper is the front door (named for the Keeper of the
+Arilinn Tower on Darkover; on the bench, Keller fills the
+role); the corner starstone is where packets and wired
+control enter the constellation.
 
 ## The packet
 
