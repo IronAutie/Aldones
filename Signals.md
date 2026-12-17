@@ -85,10 +85,9 @@ and Status.h (report verdicts).
   line: 10 lines, 11 with the state line read, exactly
   the XIAO's edge count, the tile arriving by UDP at no
   pin cost.
-- Keller's bidirectional line (above) lands on the frame
-  stone as one more line, which makes 12 with state.
-  Two folds restore 11, unruled as yet: state announced
-  over RF instead of read on A0, or the two commo lines
-  are one party line through the frame stone (the load
-  protocol is strictly sequential, so the two hops never
-  need a commo line at the same moment).
+- The bidirectional line is one line, not two: the same
+  line the frame stone speaks to its data stones on is
+  the line Keller raises from above. One bidirectional
+  pin at the frame stone serves both hops, which is what
+  bidirectional means. The tally closes at 11 with no
+  folds.
