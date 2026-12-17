@@ -34,8 +34,15 @@
 // nominal plus or minus the 0.2 V margin, and the table
 // below carries the bands, so a reading is classified by
 // the band it falls in, never by closeness alone. The pin
-// is A0 on both boards; which physical driver circuit sets
-// the levels is Andrew's to rule.
+// is A0 on both boards. Every stone reads the line; the
+// state line is per channel (see Signals.h for the line
+// tallies it sits in).
+//
+// Still open, the one item left in the signaling design:
+// who drives a channel's state line. The resistive adder
+// that would set the levels is in no current tally, and
+// the noted alternative is state announced over RF, one of
+// the machine's three commons (power, ground, RF).
 
 #ifndef ALDONES_STATES_H
 #define ALDONES_STATES_H

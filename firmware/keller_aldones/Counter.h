@@ -10,6 +10,13 @@
 // a failure report's speaker is known by the count at
 // which it spoke.
 //
+// The four lines are shared by the frame stone's whole
+// chain of sixteen data stones (see Signals.h): the frame
+// stone puts a stone's number on them as the load address,
+// each data stone decodes the value internally against its
+// own programmed number, and the same sweep then serves as
+// the check slots. One set of lines, both duties.
+//
 // The lines change in Gray order: consecutive counts
 // differ on exactly one line, so no stone can read a count
 // that was never sent while the lines are mid-change. The
