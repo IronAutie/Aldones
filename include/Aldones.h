@@ -1,6 +1,7 @@
 // Aldones.h -- the Aldones packets, as designed by Andrew Fine, 2026-12-16.
 // The phase code the packets travel under: see Phase.h
-// (binary lines) and States.h (trinary lines).
+// (binary lines) and States.h (one analog line). The turn
+// counter: see Counter.h.
 //
 // Two packets travel together, and this file is split the same
 // way: a TARGETING struct and a DATA struct. A short targeting
