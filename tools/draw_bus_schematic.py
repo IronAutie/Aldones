@@ -120,7 +120,7 @@ ax.text(59, 16.4, "RUN PHASE 3 — Keller's lines, in parallel to all data stone
 notes = [
     "Reports (Status.h):  5 pulses = success · 3 = failure · silence = no report · any other count = garbled.",
     "Anything not exactly success resets the whole machine; the rate is then adjusted as a design change.",
-    "Machine-wide commons are power, ground, and RF only — not drawn.  Keller's handshaking lines serve Sullivan (HardwarePipe), not frame loading.",
+    "Machine-wide commons are power, ground, and RF only — not drawn.  No three-line handshaking anywhere: data moves by multihop UDP; the wires carry control only.",
     "Tallies:  Keller 10 / 11 · Frame stone 10 / 11 · Data stone 8.   Andrew Fine · Aldones · drawn 2026-12-16.",
 ]
 for i, s in enumerate(notes):

@@ -7,9 +7,11 @@
 // counter: see Counter.h. The load
 // report, pulse counts on the commo line: see Status.h.
 //
-// Keller uploads the tile to the frame stone by UDP: the
-// air form below is that upload. The wired lines carry no
-// packet data; they select, latch, and report.
+// Keller uploads the tile to the frame stone by UDP, and
+// the frame stone relays it onward by UDP to its data
+// stones: multihop, no wired data path anywhere. The
+// wired lines carry no packet data; they select, latch,
+// and report.
 //
 // Two packets travel together, and this file is split the same
 // way: a TARGETING struct and a DATA struct. A short targeting

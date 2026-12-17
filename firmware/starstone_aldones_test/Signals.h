@@ -20,13 +20,12 @@
 // fast pulse strings are the vocabulary on the commo lines,
 // and the vocabulary is free to grow.
 //
-// The tile itself crosses from Keller to the frame stone by
-// UDP (see Aldones.h). The wired lines do selection,
-// latching, and reporting only. (An earlier form ran three
-// handshaking lines from Keller to the frame chain as the
-// data path; that is obsolete, and Keller's handshaking
-// lines remain hers for the Sullivan debugging charter,
-// not for frame loading.)
+// The tile itself crosses by multihop UDP (see Aldones.h):
+// Keller to the frame stone, the frame stone onward to its
+// data stones. The wired lines do selection, latching, and
+// reporting only. No three-line handshaking remains
+// anywhere in the design (ruled 2026-12-17); the handshake
+// stands as the certified bench record, not as a transport.
 //
 // Addresses cascade, each tier forwarding a narrower
 // address than it received:

@@ -26,10 +26,14 @@ and Status.h (report verdicts).
 
 - The tile itself crosses by UDP: Keller uploads the
   packet to the frame stone over the air, per the packet
-  design in Aldones.h. (An earlier form of this design
-  ran 3 handshaking lines from Keller to the frame chain
-  as the data path; that is obsolete, and it was the
-  source of the one tally that would not close.)
+  design in Aldones.h, and the frame stone relays it
+  onward by UDP to its datastones: multihop UDP, down the
+  same cascade the wires select on, each hop's arrival
+  confirmed by that hop's commo report. (An earlier form
+  of this design ran 3 handshaking lines from Keller to
+  the frame chain as the data path; that is obsolete, and
+  it was the source of the one tally that would not
+  close.)
 - 5 address lines, wired and shared with Keller's entire
   chain of 8 frame stones. The high 3 bits name the frame
   (one of 8), the low 2 bits the channel inside it (one
@@ -44,8 +48,14 @@ and Status.h (report verdicts).
   has the same positive confirmation as the second and a
   failed upload is reported to Keller, never assumed.
 - Keller's tally for loading: 5 + 1 + 1 = 7 of her 11
-  edge lines. Her handshaking lines remain hers for the
-  Sullivan debugging charter, not for frame loading.
+  edge lines.
+- No three-line handshaking remains anywhere in the
+  design (ruled 2026-12-17): data moves by multihop UDP
+  end to end, and every wire in this document carries
+  control only: selection, strobe, report, phase. The
+  handshake stands as the certified bench record, in the
+  test sketches here and in HardwarePipe; it is not a
+  transport the design uses.
 
 ## Tier 2: frame stone to its datastones
 
