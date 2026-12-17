@@ -1,4 +1,11 @@
-// States.h
+// States.h -- RETIRED 2026-12-16, kept for the record.
+// The analog state ladder lost its last reader when the
+// run phase moved to Keller's 3 wired lines (Phase.h, see
+// Signals.h): a data stone needs no A0, at load time the
+// commo strobe is its signal, and at run time the phase
+// arrives wired. The bands and helpers below stand as the
+// record of the design, not as live code.
+//
 // The Aldones machine states on one analog line, Andrew's
 // design, 2026-12-16. (This replaces the two-trinary-line
 // draft of earlier the same evening: the array's stones are
@@ -34,15 +41,7 @@
 // nominal plus or minus the 0.2 V margin, and the table
 // below carries the bands, so a reading is classified by
 // the band it falls in, never by closeness alone. The pin
-// is A0 on both boards. Every stone reads the line; the
-// state line is per channel (see Signals.h for the line
-// tallies it sits in).
-//
-// Still open, the one item left in the signaling design:
-// who drives a channel's state line. The resistive adder
-// that would set the levels is in no current tally, and
-// the noted alternative is state announced over RF, one of
-// the machine's three commons (power, ground, RF).
+// is A0 on both boards.
 
 #ifndef ALDONES_STATES_H
 #define ALDONES_STATES_H

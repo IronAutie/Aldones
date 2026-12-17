@@ -1,9 +1,10 @@
 // Aldones.h -- the Aldones packets, as designed by Andrew Fine, 2026-12-16.
 // The signaling the packets travel under: see Signals.h
 // (shared buses, internal decode, the bidirectional commo
-// lines) and Signals.md. The machine state: see States.h
-// (one analog line; Phase.h is its retired three-line
-// ancestor). The turn counter: see Counter.h. The load
+// lines) and Signals.md. The run-time phase: see Phase.h
+// (three lines, Keller-driven, to all data stones;
+// States.h is the retired analog ladder). The turn
+// counter: see Counter.h. The load
 // report, pulse counts on the commo line: see Status.h.
 //
 // Keller uploads the tile to the frame stone by UDP: the

@@ -43,9 +43,9 @@ and Status.h (report verdicts).
   pulses it back for success or failure, so the first hop
   has the same positive confirmation as the second and a
   failed upload is reported to Keller, never assumed.
-- Keller's tally: 5 + 1 + 1 = 7 of her 11 edge lines. Her
-  handshaking lines remain hers for the Sullivan
-  debugging charter, not for frame loading.
+- Keller's tally for loading: 5 + 1 + 1 = 7 of her 11
+  edge lines. Her handshaking lines remain hers for the
+  Sullivan debugging charter, not for frame loading.
 
 ## Tier 2: frame stone to its datastones
 
@@ -64,27 +64,32 @@ and Status.h (report verdicts).
   success, 3 for failure, silence for no-show. Richer
   pulse-string messages are available whenever the two
   firmwares agree on them.
-- Datastone tally: 4 in + 1 bidirectional + the state line
-  below = 6 signal lines.
+- Data stone tally: 4 in + 1 bidirectional = 5 signal
+  lines for loading, + 3 run-phase lines = 8 in all.
 
-## State
+## Run time
 
-- The machine state rides one analog line per channel,
-  read by every stone on A0: the eight rungs of States.h
-  (idle, target transmit, target check, data transmit,
-  data check, calculate, reset, reserved).
-- Open: who drives a channel's state line. The resistive
-  adder that would drive it is not in any current tally;
-  the noted alternative is state announced over RF, one of
-  the three machine-wide commons (power, ground, RF).
+- Loading and running have different signaling. At run
+  time Keller takes 3 lines and wires them in parallel to
+  all data stones: the run phase, driven by Keller alone,
+  machine-wide. The code on the lines is the three-line
+  binary code of Phase.h.
+- This settles the state question the load design left
+  open. A data stone needs no A0: at load time the commo
+  strobe is its signal, and at run time the phase arrives
+  on Keller's 3 wired lines. The analog state ladder of
+  States.h is retired; nobody drives it because nobody
+  reads it.
+- Keller's full tally: 7 load lines + 3 run-phase lines
+  = 10 of her 11 edge lines.
 
 ## Frame stone tally
 
 - Andrew's count, 2026-12-16: 5 lines up to Keller, 4
   lines down to the data stones, 1 bidirectional commo
-  line: 10 lines, 11 with the state line read, exactly
-  the XIAO's edge count, the tile arriving by UDP at no
-  pin cost.
+  line: 10 lines, the tile arriving by UDP at no pin
+  cost. (An 11th line, a state read on A0, left the tally
+  when the run phase moved to Keller's 3 wired lines.)
 - The bidirectional line is one line, not two: the same
   line the frame stone speaks to its data stones on is
   the line Keller raises from above. One bidirectional

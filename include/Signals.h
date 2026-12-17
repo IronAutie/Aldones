@@ -101,22 +101,37 @@ static inline uint16_t aldones_stone_id(uint8_t address, uint8_t stone) {
 // ============================================================
 
 // Keller: 5 address lines + 1 output enable + 1
-// bidirectional commo line. The tile crosses by UDP and
+// bidirectional commo line for loading, and 3 run-phase
+// lines (below): 10 in all. The tile crosses by UDP and
 // costs no pin. While the enable is low, nothing is
 // connected and the shared lines rest quiet.
-static const uint8_t ALDONES_KELLER_LINES = 7;
+static const uint8_t ALDONES_KELLER_LINES = 10;
 
 // Frame stone: 5 address lines in from Keller, 4 address
 // lines out to its data stones, 1 bidirectional commo
-// line, 1 state line read (A0, see States.h). The commo
-// line is one line serving both hops: Keller raises it
-// from above, the data stones answer on it from below,
-// which is what bidirectional means.
-static const uint8_t ALDONES_FRAME_STONE_LINES = 11;
+// line. The commo line is one line serving both hops:
+// Keller raises it from above, the data stones answer on
+// it from below, which is what bidirectional means.
+static const uint8_t ALDONES_FRAME_STONE_LINES = 10;
 
-// Data stone: 4 address lines in, 1 bidirectional commo
-// line, 1 state line read (A0).
-static const uint8_t ALDONES_DATA_STONE_LINES = 6;
+// Data stone: 4 address lines in + 1 bidirectional commo
+// line for loading, + 3 run-phase lines: 8 in all. No A0:
+// at load time the commo strobe is the stone's signal,
+// and at run time the phase arrives wired from Keller.
+static const uint8_t ALDONES_DATA_STONE_LINES = 8;
+
+// ============================================================
+// Run time
+//
+// Loading and running have different signaling. At run
+// time Keller takes 3 lines and wires them in parallel to
+// all data stones: the run phase, driven by Keller alone,
+// machine-wide, in the three-line binary code of Phase.h.
+// This is what retired the analog state ladder of
+// States.h: nobody drives it because nobody reads it.
+// ============================================================
+
+static const uint8_t ALDONES_RUN_PHASE_LINES = 3;
 
 // ============================================================
 // The bidirectional commo lines

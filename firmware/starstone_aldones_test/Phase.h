@@ -1,15 +1,23 @@
-// Phase.h -- SUPERSEDED, kept for the record, 2026-12-16.
+// Phase.h -- the run-time phase code, Andrew's design.
 //
-// The phase code began as three digital lines carrying a
-// phase number in binary. Later the same evening the phases
-// moved onto one analog line as the rungs of States.h: one
-// ADC line, A0, is the only such line on an edge pin on
-// both the C5 and C6 stones, and the three-line code is
-// retired. Nothing new should include this file.
+// Three digital lines carry the phase number in binary,
+// low line first: line A is bit 0, line B is bit 1, line C
+// is bit 2. At run time Keller drives these lines, wired
+// in parallel to all data stones (see Signals.h): the
+// phase is Keller's to announce and every stone reads the
+// same code, so the change of the code is the
+// synchronizing event.
 //
-// The phases and the states are the same eight beats of
-// the cycle under two names; the mapping is fixed here so
-// the earlier drafts stay readable:
+// The code's history, for the record: it began as the
+// load-cycle phase code, was set aside the same evening
+// for the analog state ladder of States.h, and returned
+// in this run-time role when the load cycle's signaling
+// moved to the commo lines and the ladder lost its last
+// reader.
+//
+// The phases and the States.h states are the same eight
+// beats of the cycle under two names; the mapping is fixed
+// here so the ladder drafts stay readable:
 //
 //   TargetingSend    -> TargetTransmit
 //   TargetingStatus  -> TargetCheck
