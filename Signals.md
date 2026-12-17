@@ -1,0 +1,76 @@
+# Signals
+
+The signaling situation for the Aldones machine, as designed
+with Andrew on 2026-12-16. Companion to Aldones.h (packet
+layout), States.h (the state line), Counter.h (the sweep),
+and Status.h (report verdicts).
+
+## Principles
+
+- Every tier is the same shape: shared lines out, internal
+  decode at the receivers, one engaged talker at a time.
+- Decoding lives in firmware. A sender puts a value on
+  shared lines; each receiver compares it against its own
+  programmed number and engages only on a match. No tier
+  expands a value into one-hot physical select lines, so
+  no hardware decoder (3-to-8 or otherwise) exists anywhere.
+- Both ends of every conversation are MPUs, not fixed
+  function ICs, so a line carries a conversation, not a
+  single function: encoded fast pulse strings are the
+  vocabulary, and the vocabulary is free to grow.
+- Values are latched only at the appointed instant, after
+  the lines settle. A report that is not exactly success
+  resets everything rather than retrying the piece.
+
+## Tier 1: Keller to the frame stones
+
+- 3 handshaking lines, shared with Keller's entire chain
+  of 8 frame stones. Only the addressed frame stone acts
+  on them or answers.
+- 5 address lines, shared the same way. The high 3 bits
+  name the frame (one of 8), the low 2 bits the channel
+  inside it (one of 4). Keller drives the value; the
+  selection itself happens inside the frame stone whose
+  number matches.
+- 1 output enable over the shared lines: while it is low,
+  nothing is connected and the lines rest quiet.
+- Keller's tally: 3 + 5 + 1 = 9 of her 11 edge lines.
+
+## Tier 2: frame stone to its datastones
+
+- 4 address lines, shared between the frame stone's whole
+  chain of 16 datastones (a channel). The same 4 lines are
+  the counter sweep: the count that names whose turn it is
+  to load also names whose slot it is to report at check.
+  Order is the Gray table in Counter.h.
+- 1 bidirectional commo line, shared by the chain,
+  open-drain with a pull-up: neither end ever drives high,
+  contention is impossible, and a pin's direction is
+  runtime state inside a single sketch. The frame stone
+  pulses the load strobe on it after the address settles;
+  the addressed datastone loads on the rising edge and
+  answers on the same line in pulse counts: 5 pulses for
+  success, 3 for failure, silence for no-show. Richer
+  pulse-string messages are available whenever the two
+  firmwares agree on them.
+- Datastone tally: 4 in + 1 bidirectional + the state line
+  below = 6 signal lines.
+
+## State
+
+- The machine state rides one analog line per channel,
+  read by every stone on A0: the eight rungs of States.h
+  (idle, target transmit, target check, data transmit,
+  data check, calculate, reset, reserved).
+- Open: who drives a channel's state line. The resistive
+  adder that would drive it is not in any current tally;
+  the noted alternative is state announced over RF, one of
+  the three machine-wide commons (power, ground, RF).
+
+## Open arithmetic
+
+- The frame stone's connections as ruled (5 address in,
+  3 handshaking, 4 address out, 1 bidirectional commo, a
+  state connection) name 14 lines against the XIAO's 11
+  edge lines. Which of these fold is not yet ruled. This
+  is the one tally in the design that does not close.
