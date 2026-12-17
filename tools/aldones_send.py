@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""aldones_send.py: Python to Keller, one Aldones stored packet.
+
+Andrew's design, 2026-12-16. The stored packet is 1152 bytes:
+96 bytes of targeting (four 24-byte slice descriptions: X, Y,
+Z, stack; each wildcard, start, end as uint64), then the
+1056-byte data packet (32-byte header, 1024 bytes of data).
+On the serial leg it crosses whole, as 1536 base64 symbols
+sandwiched between 0xA5 markers. Keller decodes it, checks
+it, forwards it to the corner starstone, and answers ACK
+(0x06) or NAK (0x15).
+
+Header (data packet bytes):
+  0..7    magic, UTF-16 "ALDN" (little-endian placeholder)
+  8..15   command, blank = NOP (see Kiai.h)
+  16..23  checksum, uint64 little-endian: FNV-1a 64 over the
+          data packet with the checksum field zeroed.
+          Placeholder algorithm, not yet ruled.
+  24..31  reserve, zero
+
+Usage:
+  python3 aldones_send.py --port /dev/ttyACM0
+  python3 aldones_send.py --port /dev/ttyACM0 --file tile.bin
+  python3 aldones_send.py --self-test
+
+With no --file, a test packet is built: wildcard targeting on
+all four axes, counting-pattern data. --file sends a stored
+packet of exactly 1152 bytes as it stands.
+
+Opening the port resets Keller; the sender waits five seconds
+for her boot, then sends and waits for the verdict. The
+verdict covers the corner exchange too: ACK means the corner
+stone took every bit.
+"""
+
+import base64
+import os
+import struct
+import sys
+import termios
+import time
+import tty
+
+TARGETING_LEN = 96
+DATA_PACKET_LEN = 1056
+STORED_LEN = TARGETING_LEN + DATA_PACKET_LEN   # 1152
+WILDCARD = 0xFFFFFFFFFFFFFFFF
+MARKER = 0xA5
+ACK = 0x06
+NAK = 0x15
+BOOT_WAIT_S = 5
+VERDICT_WAIT_S = 60   # 1152 bytes over a bit handshake takes a while
+
+FNV_OFFSET = 0xCBF29CE484222325
+FNV_PRIME = 0x100000001B3
+MASK64 = 0xFFFFFFFFFFFFFFFF
+
+
+def fnv1a64(buf):
+    h = FNV_OFFSET
+    for b in buf:
+        h ^= b
+        h = (h * FNV_PRIME) & MASK64
+    return h
+
+
+def build_test_packet():
+    stored = bytearray(STORED_LEN)
+    # Targeting: (*, 0, 0) on X, Y, Z, stack.
+    for axis in range(4):
+        struct.pack_into("<QQQ", stored, axis * 24, WILDCARD, 0, 0)
+    pkt = TARGETING_LEN
+    stored[pkt:pkt + 8] = "ALDN".encode("utf-16-le")
+    # Command blank = NOP. Reserve zero.
+    for i in range(1024):
+        stored[pkt + 32 + i] = i % 256
+    cks = fnv1a64(stored[pkt:pkt + DATA_PACKET_LEN])
+    struct.pack_into("<Q", stored, pkt + 16, cks)
+    return bytes(stored), cks
+
+
+def wrap(stored):
+    assert len(stored) == STORED_LEN
+    return bytes([MARKER]) + base64.b64encode(stored) + bytes([MARKER])
+
+
+def self_test():
+    stored, cks = build_test_packet()
+    packet = wrap(stored)
+    assert len(stored) == 1152, len(stored)
+    assert len(packet) == 1538, len(packet)
+    assert packet[0] == MARKER and packet[-1] == MARKER
+    back = base64.b64decode(packet[1:-1])
+    assert back == stored
+    pkt = back[TARGETING_LEN:]
+    assert pkt[0:8].decode("utf-16-le") == "ALDN"
+    assert pkt[8:16] == b"\x00" * 8, "command not blank"
+    check = bytearray(pkt)
+    struct.pack_into("<Q", check, 16, 0)
+    assert fnv1a64(check) == cks
+    for axis, name in enumerate(("X", "Y", "Z", "stack")):
+        w, s, e = struct.unpack_from("<QQQ", back, axis * 24)
+        assert w == WILDCARD and s == 0 and e == 0, name
+    print(f"stored packet: {len(stored)} bytes "
+          f"(96 targeting + 1056 data packet)")
+    print(f"wire form: {len(packet)} bytes "
+          f"(A5 + {len(packet) - 2} base64 + A5)")
+    print(f"checksum (FNV-1a placeholder): 0x{cks:016X}")
+    print("verified: sizes, markers, base64 round-trip, "
+          "magic, blank command, wildcard targeting, checksum")
+    return 0
+
+
+def send(port, stored):
+    packet = wrap(stored)
+    f = os.open(port, os.O_RDWR)
+    try:
+        tty.setraw(f)
+        time.sleep(BOOT_WAIT_S)
+        sent = 0
+        while sent < len(packet):
+            sent += os.write(f, packet[sent:])
+        termios.tcdrain(f)
+        print(f"sent {len(packet)} bytes; waiting for Keller's verdict")
+        deadline = time.time() + VERDICT_WAIT_S
+        while time.time() < deadline:
+            # One byte at a time, short waits, so a stray wire
+            # echo cannot be mistaken for the verdict for long.
+            r, _, _ = __import__("select").select([f], [], [], 1.0)
+            if not r:
+                continue
+            b = os.read(f, 1)
+            if b == bytes([ACK]):
+                print("ACK: Keller checked the packet and the "
+                      "corner stone took every bit")
+                return 0
+            if b == bytes([NAK]):
+                print("NAK: Keller refused the packet "
+                      "(sandwich, base64, magic, or checksum)")
+                return 1
+        print("no verdict within "
+              f"{VERDICT_WAIT_S} s: is the corner stone wired "
+              "and running starstone_aldones_test?")
+        return 1
+    finally:
+        os.close(f)
+
+
+def main(argv):
+    if "--self-test" in argv:
+        return self_test()
+    port = "/dev/ttyACM0"
+    path = None
+    i = 1
+    while i < len(argv):
+        if argv[i] == "--port" and i + 1 < len(argv):
+            port = argv[i + 1]
+            i += 2
+        elif argv[i] == "--file" and i + 1 < len(argv):
+            path = argv[i + 1]
+            i += 2
+        else:
+            print(__doc__)
+            return 2
+    if path:
+        with open(path, "rb") as fh:
+            stored = fh.read()
+        if len(stored) != STORED_LEN:
+            print(f"{path} is {len(stored)} bytes; a stored "
+                  f"packet is exactly {STORED_LEN}", file=sys.stderr)
+            return 2
+    else:
+        stored, _ = build_test_packet()
+    return send(port, stored)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
