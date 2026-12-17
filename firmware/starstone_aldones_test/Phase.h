@@ -1,40 +1,30 @@
-// Phase.h
-// The Aldones phase code, Andrew's design, 2026-12-16.
+// Phase.h -- SUPERSEDED, kept for the record, 2026-12-16.
 //
-// Three lines carry the phase number in binary, low line
-// first: line A is bit 0, line B is bit 1, line C is bit 2.
-// Every node reads the same code at the same edge, so the
-// change of the code is the synchronizing event. Six phases
-// work; one is held in reserve.
+// The phase code began as three digital lines carrying a
+// phase number in binary. Later the same evening the phases
+// moved onto one analog line as the rungs of States.h: one
+// ADC line, A0, is the only such line on an edge pin on
+// both the C5 and C6 stones, and the three-line code is
+// retired. Nothing new should include this file.
 //
-//   0  TargetingSend    the targeting goes out on UDP: send,
-//                       synch edge, repeat; decisions latch
-//                       on the repeat
-//   1  TargetingStatus  failure reports for the targeting,
-//                       on the 32 channel by 16 slot grid,
-//                       each node in its own count slot
-//   2  DataSend         the data packet goes out on UDP
-//   3  DataStatus       failure reports for the data
-//   4  Calculate        the stones compute on what they hold
-//   5  Idle             rest; nothing is owed to the air
-//   6  Reset            every node returns to its known
-//                       initial state: buffers cleared,
-//                       counts at zero, ready to be loaded
-//   7  Reserved7        held for a phase not yet named
+// The phases and the states are the same eight beats of
+// the cycle under two names; the mapping is fixed here so
+// the earlier drafts stay readable:
 //
-// Send and status come in pairs: a send phase is followed by
-// its own status phase, so a failure is announced and
-// repaired in the pair where it happened, and data is never
-// sent on an unconfirmed targeting.
-//
-// The pin assignment for the three lines is Andrew's to
-// rule; this header fixes only the numbering. See Aldones.h
-// for the packet layouts and Kiai.h for the command field.
+//   TargetingSend    -> TargetTransmit
+//   TargetingStatus  -> TargetCheck
+//   DataSend         -> DataTransmit
+//   DataStatus       -> DataCheck
+//   Calculate        -> Calculate
+//   Idle             -> Idle
+//   Reset            -> Reset
+//   Reserved7        -> Reserved
 
 #ifndef ALDONES_PHASE_H
 #define ALDONES_PHASE_H
 
 #include <stdint.h>
+#include "States.h"
 
 enum class AldonesPhase : uint8_t {
   TargetingSend   = 0,
@@ -47,14 +37,19 @@ enum class AldonesPhase : uint8_t {
   Reserved7       = 7
 };
 
-// Assemble a phase from the three lines, A low, C high.
-static inline AldonesPhase aldones_phase_from_lines(bool lineA,
-                                                    bool lineB,
-                                                    bool lineC) {
-  uint8_t code = (uint8_t)((lineA ? 1u : 0u) |
-                           (lineB ? 2u : 0u) |
-                           (lineC ? 4u : 0u));
-  return (AldonesPhase)code;
+// The state a retired phase name means, on the States.h
+// ladder.
+static inline AldonesState aldones_state_from_phase(AldonesPhase p) {
+  switch (p) {
+    case AldonesPhase::TargetingSend:   return AldonesState::TargetTransmit;
+    case AldonesPhase::TargetingStatus: return AldonesState::TargetCheck;
+    case AldonesPhase::DataSend:        return AldonesState::DataTransmit;
+    case AldonesPhase::DataStatus:      return AldonesState::DataCheck;
+    case AldonesPhase::Calculate:       return AldonesState::Calculate;
+    case AldonesPhase::Idle:            return AldonesState::Idle;
+    case AldonesPhase::Reset:           return AldonesState::Reset;
+    default:                            return AldonesState::Reserved;
+  }
 }
 
 #endif  // ALDONES_PHASE_H

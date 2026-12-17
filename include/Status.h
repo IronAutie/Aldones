@@ -1,27 +1,28 @@
 // Status.h
-// The Aldones load report on two return lines, Andrew's
-// design, 2026-12-16.
+// The Aldones load report, Andrew's design, in its present
+// form 2026-12-16.
 //
-// Each channel has two return lines, A and B, running from
-// its sixteen stones back to the channel stone. They are
-// wired-OR: open-drain, pulled up at the channel stone, and
-// a stone may only pull a line down, never drive it up, so
-// no two stones can ever contend. During a check sweep a
-// stone speaks only in its own count slot (see Counter.h),
-// so the reading names that slot's stone.
+// A report travels on the chain's single bidirectional
+// commo line (see Signals.h) as a pulse count, sent by the
+// addressed stone inside its report window:
 //
-//   A       B       report
-//   pulled  silent  Success       the load took
-//   silent  pulled  Failure       the load did not take
-//   silent  silent  NoReport      the stone never answered
-//   pulled  pulled  Contradiction both claimed at once: a
-//                                 fault in itself
+//   5 pulses  Success   the load took
+//   3 pulses  Failure   the load did not take
+//   silence   NoReport  the stone never answered
+//   any other Garbled   a count that is neither: a fault
+//   count               in itself
 //
-// A Failure anywhere stops the world: the machine resets
-// everything and the rate is adjusted as a design change,
-// per Andrew's ruling. NoReport and Contradiction are
-// diagnostics of the same standing. Which pins carry A and
-// B is Andrew's to rule.
+// A report that is not exactly Success stops the world:
+// the machine resets everything and the rate is adjusted
+// as a design change, per Andrew's ruling. Failure,
+// NoReport, and Garbled are diagnostics of the same
+// standing, and the count preserves which of them it was.
+//
+// This supersedes the two-return-line form of earlier the
+// same evening (wired-OR lines A and B, a verdict per line
+// pair). One bidirectional line carries the report now
+// because both ends are MPUs: a pulse string says what two
+// lines said, and the pin goes back to the budget.
 
 #ifndef ALDONES_STATUS_H
 #define ALDONES_STATUS_H
@@ -29,28 +30,42 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-// The report, valued as the two lines: A in bit 1, B in
-// bit 0, a set bit meaning that line is pulled.
+// The report. The values are labels only; nothing is read
+// off lines anymore.
 enum class AldonesStatus : uint8_t {
-  NoReport      = 0x0,          // A silent, B silent
-  Failure       = 0x1,          // A silent, B pulled
-  Success       = 0x2,          // A pulled, B silent
-  Contradiction = 0x3           // A pulled, B pulled
+  NoReport = 0,
+  Failure  = 1,
+  Success  = 2,
+  Garbled  = 3
 };
 
-// The report a pair of line readings names. Asserted means
-// pulled (the lines rest high; pulling down is speaking).
-static inline AldonesStatus aldones_status_from_lines(bool a_asserted,
-                                                      bool b_asserted) {
-  return (AldonesStatus)((a_asserted ? 0x2 : 0x0) |
-                         (b_asserted ? 0x1 : 0x0));
+// The pulse count a report sends. NoReport sends nothing:
+// its count is zero and its meaning is the silence.
+// Garbled is never sent, only received.
+static inline uint8_t aldones_status_pulses(AldonesStatus s) {
+  switch (s) {
+    case AldonesStatus::Success: return 5;
+    case AldonesStatus::Failure: return 3;
+    default:                     return 0;
+  }
 }
 
-// Whether a report pulls each line.
-static inline void aldones_status_lines(AldonesStatus s, bool *a_asserted,
-                                        bool *b_asserted) {
-  *a_asserted = ((uint8_t)s & 0x2) != 0;
-  *b_asserted = ((uint8_t)s & 0x1) != 0;
+// The report a received pulse count names, once the report
+// window has closed. A count of zero is NoReport only when
+// the window has in fact closed; before that, the count is
+// still arriving and names nothing yet.
+static inline AldonesStatus aldones_status_from_pulses(uint8_t pulses,
+                                                       bool window_closed) {
+  if (pulses == 5) return AldonesStatus::Success;
+  if (pulses == 3) return AldonesStatus::Failure;
+  if (pulses == 0 && window_closed) return AldonesStatus::NoReport;
+  return AldonesStatus::Garbled;
+}
+
+// Whether a report lets the load proceed. Only Success
+// does; everything else resets the machine.
+static inline bool aldones_status_ok(AldonesStatus s) {
+  return s == AldonesStatus::Success;
 }
 
 #endif  // ALDONES_STATUS_H
