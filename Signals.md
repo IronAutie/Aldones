@@ -67,10 +67,13 @@ and Status.h (report verdicts).
   the noted alternative is state announced over RF, one of
   the three machine-wide commons (power, ground, RF).
 
-## Open arithmetic
+## Frame stone tally
 
-- The frame stone's connections as ruled (5 address in,
-  3 handshaking, 4 address out, 1 bidirectional commo, a
-  state connection) name 14 lines against the XIAO's 11
-  edge lines. Which of these fold is not yet ruled. This
-  is the one tally in the design that does not close.
+- Andrew's count, 2026-12-16: 5 lines up to Keller, 4
+  lines down to the data stones, 1 bidirectional commo
+  line: 10 lines. With the state line read added, 11,
+  exactly the XIAO's edge count. The tally closes.
+- Not seated in that count: Keller's 3 handshaking lines
+  at the frame stone. Where they land, or whether the
+  frame stone's Keller contact is the address bus alone,
+  is the remaining question.
