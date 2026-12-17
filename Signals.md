@@ -37,7 +37,13 @@ and Status.h (report verdicts).
   happens inside the frame stone whose number matches.
 - 1 output enable over the shared lines: while it is low,
   nothing is connected and the lines rest quiet.
-- Keller's tally: 5 + 1 = 6 of her 11 edge lines. Her
+- 1 bidirectional commo line, shared with the whole frame
+  chain, open-drain as in tier 2: Keller raises it as the
+  load strobe for the hop, and the selected frame stone
+  pulses it back for success or failure, so the first hop
+  has the same positive confirmation as the second and a
+  failed upload is reported to Keller, never assumed.
+- Keller's tally: 5 + 1 + 1 = 7 of her 11 edge lines. Her
   handshaking lines remain hers for the Sullivan
   debugging charter, not for frame loading.
 
@@ -76,6 +82,13 @@ and Status.h (report verdicts).
 
 - Andrew's count, 2026-12-16: 5 lines up to Keller, 4
   lines down to the data stones, 1 bidirectional commo
-  line: 10 lines. With the state line read added, 11,
-  exactly the XIAO's edge count. The tally closes, with
-  the tile arriving by UDP at no pin cost.
+  line: 10 lines, 11 with the state line read, exactly
+  the XIAO's edge count, the tile arriving by UDP at no
+  pin cost.
+- Keller's bidirectional line (above) lands on the frame
+  stone as one more line, which makes 12 with state.
+  Two folds restore 11, unruled as yet: state announced
+  over RF instead of read on A0, or the two commo lines
+  are one party line through the frame stone (the load
+  protocol is strictly sequential, so the two hops never
+  need a commo line at the same moment).
