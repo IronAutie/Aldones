@@ -6,8 +6,9 @@ ESP32C6/C5 boards ("starstones"), designed by Andrew Fine,
 AI: SCSI command discipline over a USB transport. The
 Keeper is the front door (named for the Keeper of the
 Arilinn Tower on Darkover; on the bench, Keller fills the
-role); the corner starstone is where packets and wired
-control enter the constellation.
+role). The Keeper is a C6 until succeeded by a C5 (ruled
+2026-12-17); the corner starstone is where packets and
+wired control enter the constellation.
 
 Aldones is the general design. The first machine built to
 it is named Arilinn (ruled 2026-12-17), for the Tower her
