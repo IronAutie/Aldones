@@ -24,17 +24,22 @@ and Status.h (report verdicts).
 
 ## Tier 1: Keller to the frame stones
 
-- 3 handshaking lines, shared with Keller's entire chain
-  of 8 frame stones. Only the addressed frame stone acts
-  on them or answers.
-- 5 address lines, shared the same way. The high 3 bits
-  name the frame (one of 8), the low 2 bits the channel
-  inside it (one of 4). Keller drives the value; the
-  selection itself happens inside the frame stone whose
-  number matches.
+- The tile itself crosses by UDP: Keller uploads the
+  packet to the frame stone over the air, per the packet
+  design in Aldones.h. (An earlier form of this design
+  ran 3 handshaking lines from Keller to the frame chain
+  as the data path; that is obsolete, and it was the
+  source of the one tally that would not close.)
+- 5 address lines, wired and shared with Keller's entire
+  chain of 8 frame stones. The high 3 bits name the frame
+  (one of 8), the low 2 bits the channel inside it (one
+  of 4). Keller drives the value; the selection itself
+  happens inside the frame stone whose number matches.
 - 1 output enable over the shared lines: while it is low,
   nothing is connected and the lines rest quiet.
-- Keller's tally: 3 + 5 + 1 = 9 of her 11 edge lines.
+- Keller's tally: 5 + 1 = 6 of her 11 edge lines. Her
+  handshaking lines remain hers for the Sullivan
+  debugging charter, not for frame loading.
 
 ## Tier 2: frame stone to its datastones
 
@@ -72,8 +77,5 @@ and Status.h (report verdicts).
 - Andrew's count, 2026-12-16: 5 lines up to Keller, 4
   lines down to the data stones, 1 bidirectional commo
   line: 10 lines. With the state line read added, 11,
-  exactly the XIAO's edge count. The tally closes.
-- Not seated in that count: Keller's 3 handshaking lines
-  at the frame stone. Where they land, or whether the
-  frame stone's Keller contact is the address bus alone,
-  is the remaining question.
+  exactly the XIAO's edge count. The tally closes, with
+  the tile arriving by UDP at no pin cost.
