@@ -148,46 +148,25 @@ static void pulseVerdict(int pulses) {
 // The bench breakpoint. Inline, per Andrew's ruling: it
 // compiles as it stands, defined before its use, with no
 // prototype games. Called at the strobe, before judging:
-// if D1 is raised, she prints the wires exactly as they
-// stand and waits there until the line drops. While she
-// waits, the Keeper's verdict window runs out and the
+// if D1 is raised, she parks here until the line drops,
+// a still point for the JTAG probe to find her at. While
+// she waits, the Keeper's verdict window runs out and the
 // Keeper answers no report; that is the price of the stop,
-// not a fault.
+// not a fault. (The serial diary that once printed here
+// was ripped out 2026-12-17 at Andrew's ruling: the frame
+// stone is debugged by JTAG, not by serial.)
 static inline void breakpointAtStrobe() {
   if (digitalRead(BREAK_PIN) != HIGH) return;
-  Serial.print("breakpoint: address bits (bit4..bit0) ");
-  for (int i = ALDONES_ADDRESS_BITS - 1; i >= 0; i--) {
-    Serial.print(digitalRead(ADDR_PIN[i]) == HIGH ? '1' : '0');
-  }
-  Serial.print(", wire address ");
-  Serial.print(wireAddress());
-  Serial.print(", enable ");
-  Serial.print(digitalRead(ENABLE_PIN) == HIGH ? "high" : "low");
-  Serial.print(", half ");
-  Serial.println(lastHalfSize);
-  Serial.println("stopped: drop D1 to let her judge");
   while (digitalRead(BREAK_PIN) == HIGH) {
     delay(10);
   }
-  Serial.println("breakpoint released");
 }
 
-// Judge the half that just strobed and answer for it. Her
-// serial diary (bench diagnostics, 2026-12-17) says what
-// she saw: the wire address, the enable, and her verdict.
+// Judge the half that just strobed and answer for it.
 static void judgeAndAnswer() {
   breakpointAtStrobe();
   halfWaiting = false;
-  Serial.print("strobe: half ");
-  Serial.print(lastHalfSize);
-  Serial.print(" wire address ");
-  Serial.print(wireAddress());
-  Serial.print(" enable ");
-  Serial.println(digitalRead(ENABLE_PIN) == HIGH ? "high" : "low");
-  if (!addressedToMe()) {
-    Serial.println("not addressed to me: staying silent");
-    return;                             // silence: no report
-  }
+  if (!addressedToMe()) return;         // silence: no report
   bool ok;
   if (lastHalfSize == ALDONES_TARGETING_SIZE) {
     ok = true;                          // arrived whole, at size
@@ -196,7 +175,6 @@ static void judgeAndAnswer() {
   } else {
     ok = false;
   }
-  Serial.println(ok ? "verdict: 5 pulses" : "verdict: 3 pulses");
   pulseVerdict(ok ? ALDONES_SUCCESS_PULSES : ALDONES_FAILURE_PULSES);
   digitalWrite(LED_PIN, LOW);           // back to rest: lit, network up
 }
@@ -215,12 +193,9 @@ void setup() {
   }
   pinMode(BREAK_PIN, INPUT_PULLDOWN);   // raised by a jumper to 3V3
   // Keep the tower's network. The lamp lights once it is up.
-  Serial.begin(115200);
   WiFi.mode(WIFI_AP);
   WiFi.softAP(WIFI_SSID);
   udp.begin(ALDONES_UDP_PORT);
-  Serial.print("ARILINN up at ");
-  Serial.println(WiFi.softAPIP());
   digitalWrite(LED_PIN, LOW);
 }
 
@@ -245,8 +220,6 @@ void loop() {
     if (n == ALDONES_TARGETING_SIZE || n == ALDONES_DATA_PACKET_SIZE) {
       lastHalfSize = n;
       halfWaiting = true;
-      Serial.print("half arrived: ");
-      Serial.println(n);
     }
   }
   // Judge once the repeat has had its grace to land. A
