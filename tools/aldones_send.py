@@ -6,9 +6,10 @@ Andrew's design, 2026-12-16. The stored packet is 1152 bytes:
 Z, stack; each wildcard, start, end as uint64), then the
 1056-byte data packet (32-byte header, 1024 bytes of data).
 On the serial leg it crosses whole, as 1536 base64 symbols
-sandwiched between 0xA5 markers. Keller decodes it, checks
-it, forwards it to the corner starstone, and answers ACK
-(0x06) or NAK (0x15).
+sandwiched between 0xA5 markers. Keller (the Keeper)
+decodes it, checks it, loads the frame stone with it, and
+answers ACK (0x06) when the frame stone's verdict pulses
+say both halves took.
 
 Header (data packet bytes):
   0..7    magic, UTF-16 "ALDN" (little-endian placeholder)
@@ -29,8 +30,12 @@ packet of exactly 1152 bytes as it stands.
 
 Opening the port resets Keller; the sender waits five seconds
 for her boot, then sends and waits for the verdict. The
-verdict covers the corner exchange too: ACK means the corner
-stone took every bit.
+verdict covers the whole load: ACK means the frame stone
+took both halves. A load refusal is two letters from the
+Keeper: the half (T targeting, D data) and the frame stone's
+verdict (F failure, N no report, X garbled pulse count).
+The serial leg is paced at the certified 10 ms per 64 bytes
+unless --pace says otherwise.
 """
 
 import base64
@@ -63,7 +68,15 @@ REFUSALS = {
               "five seconds mid-packet)",
 }
 BOOT_WAIT_S = 5
-VERDICT_WAIT_S = 60   # 1152 bytes over a bit handshake takes a while
+VERDICT_WAIT_S = 60   # the load's two verdict windows fit easily
+
+# Load refusal verdict letters (2026-12-17): the Keeper sends
+# the half's letter (T or D) and then one of these.
+LOAD_VERDICTS = {
+    ord('F'): "F: the frame stone answered failure (3 pulses)",
+    ord('N'): "N: no report (the frame stone stayed silent)",
+    ord('X'): "X: a garbled pulse count (neither 5 nor 3)",
+}
 
 FNV_OFFSET = 0xCBF29CE484222325
 FNV_PRIME = 0x100000001B3
@@ -154,17 +167,28 @@ def send(port, stored, pace_ms=0):
                 print(f"refused after {time.time() - t_sent:.2f} s: "
                       + REFUSALS[b[0]])
                 return 1
+            if b and b[0] in (ord('T'), ord('D')):
+                # A load refusal: the half's letter, then the
+                # frame stone's verdict letter.
+                r, _, _ = __import__("select").select([f], [], [], 5.0)
+                v = os.read(f, 1) if r else b""
+                half = "targeting" if b[0] == ord('T') else "data"
+                verdict = LOAD_VERDICTS.get(
+                    v[0] if v else -1, "an unreadable verdict")
+                print(f"refused after {time.time() - t_sent:.2f} s: "
+                      f"the {half} half: {verdict}")
+                return 1
             if b == bytes([ACK]):
-                print("ACK: Keller checked the packet and the "
-                      "corner stone took every bit")
+                print("ACK: the Keeper checked the packet and "
+                      "the frame stone took both halves")
                 return 0
             if b == bytes([NAK]):
                 print("NAK: Keller refused the packet "
                       "(sandwich, base64, magic, or checksum)")
                 return 1
         print("no verdict within "
-              f"{VERDICT_WAIT_S} s: is the corner stone wired "
-              "and running starstone_aldones_test?")
+              f"{VERDICT_WAIT_S} s: is the Keeper on the port, "
+              "and the frame stone powered and on the air?")
         return 1
     finally:
         os.close(f)
@@ -175,7 +199,7 @@ def main(argv):
         return self_test()
     port = "/dev/ttyACM0"
     path = None
-    pace_ms = 0
+    pace_ms = 10   # the certified intake pace, 2026-12-16
     i = 1
     while i < len(argv):
         if argv[i] == "--port" and i + 1 < len(argv):
