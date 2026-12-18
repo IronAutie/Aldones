@@ -138,10 +138,21 @@ static void pulseVerdict(int pulses) {
   pinMode(COMMO_PIN, INPUT);
 }
 
-// Judge the half that just strobed and answer for it.
+// Judge the half that just strobed and answer for it. Her
+// serial diary (bench diagnostics, 2026-12-17) says what
+// she saw: the wire address, the enable, and her verdict.
 static void judgeAndAnswer() {
   halfWaiting = false;
-  if (!addressedToMe()) return;         // silence: no report
+  Serial.print("strobe: half ");
+  Serial.print(lastHalfSize);
+  Serial.print(" wire address ");
+  Serial.print(wireAddress());
+  Serial.print(" enable ");
+  Serial.println(digitalRead(ENABLE_PIN) == HIGH ? "high" : "low");
+  if (!addressedToMe()) {
+    Serial.println("not addressed to me: staying silent");
+    return;                             // silence: no report
+  }
   bool ok;
   if (lastHalfSize == ALDONES_TARGETING_SIZE) {
     ok = true;                          // arrived whole, at size
@@ -150,6 +161,7 @@ static void judgeAndAnswer() {
   } else {
     ok = false;
   }
+  Serial.println(ok ? "verdict: 5 pulses" : "verdict: 3 pulses");
   pulseVerdict(ok ? ALDONES_SUCCESS_PULSES : ALDONES_FAILURE_PULSES);
   digitalWrite(LED_PIN, LOW);           // back to rest: lit, network up
 }
@@ -167,9 +179,12 @@ void setup() {
     digitalWrite(COUNTER_PIN[i], LOW);  // parked until tier 2
   }
   // Keep the tower's network. The lamp lights once it is up.
+  Serial.begin(115200);
   WiFi.mode(WIFI_AP);
   WiFi.softAP(WIFI_SSID);
   udp.begin(ALDONES_UDP_PORT);
+  Serial.print("ARILINN up at ");
+  Serial.println(WiFi.softAPIP());
   digitalWrite(LED_PIN, LOW);
 }
 
@@ -194,6 +209,8 @@ void loop() {
     if (n == ALDONES_TARGETING_SIZE || n == ALDONES_DATA_PACKET_SIZE) {
       lastHalfSize = n;
       halfWaiting = true;
+      Serial.print("half arrived: ");
+      Serial.println(n);
     }
   }
   // Judge once the repeat has had its grace to land. A
