@@ -22,8 +22,14 @@
 //   commo         D7   (one bidirectional open-drain line,
 //                 shared by both hops; it needs its pull-up
 //                 to 3V3 on the chain)
-//   counter out   D1, D8, D9, D10  (down to the datastones;
+//   counter out   D8, D9, D10  (down to the datastones;
 //                 parked low in this edition)
+//   breakpoint    D1   (the fourth counter line, borrowed
+//                 for the bench: raise it with a jumper to
+//                 3V3 and she stops at the strobe, prints
+//                 the wires as they stand, and waits until
+//                 the line drops; Andrew's debugger, built
+//                 into the stone, 2026-12-17)
 //
 // The load, from her side (Signals.h, Status.h): the Keeper
 // sets her address on the wires, holds the commo low, and
@@ -71,7 +77,8 @@ static const uint8_t MY_CHANNEL = 0;
 static const int ADDR_PIN[ALDONES_ADDRESS_BITS] = {D0, D2, D3, D4, D5};
 static const int ENABLE_PIN = D6;       // in: high connects
 static const int COMMO_PIN  = D7;       // open-drain, both ways
-static const int COUNTER_PIN[ALDONES_STONE_BITS] = {D1, D8, D9, D10};
+static const int COUNTER_PIN[3] = {D8, D9, D10};  // parked low
+static const int BREAK_PIN = D1;        // in: raised = stop at the strobe
 static const int LED_PIN = 15;          // GPIO15, active low
 
 // Grace after the strobe for the repeat copy to land.
@@ -138,10 +145,38 @@ static void pulseVerdict(int pulses) {
   pinMode(COMMO_PIN, INPUT);
 }
 
+// The bench breakpoint. Inline, per Andrew's ruling: it
+// compiles as it stands, defined before its use, with no
+// prototype games. Called at the strobe, before judging:
+// if D1 is raised, she prints the wires exactly as they
+// stand and waits there until the line drops. While she
+// waits, the Keeper's verdict window runs out and the
+// Keeper answers no report; that is the price of the stop,
+// not a fault.
+static inline void breakpointAtStrobe() {
+  if (digitalRead(BREAK_PIN) != HIGH) return;
+  Serial.print("breakpoint: address bits (bit4..bit0) ");
+  for (int i = ALDONES_ADDRESS_BITS - 1; i >= 0; i--) {
+    Serial.print(digitalRead(ADDR_PIN[i]) == HIGH ? '1' : '0');
+  }
+  Serial.print(", wire address ");
+  Serial.print(wireAddress());
+  Serial.print(", enable ");
+  Serial.print(digitalRead(ENABLE_PIN) == HIGH ? "high" : "low");
+  Serial.print(", half ");
+  Serial.println(lastHalfSize);
+  Serial.println("stopped: drop D1 to let her judge");
+  while (digitalRead(BREAK_PIN) == HIGH) {
+    delay(10);
+  }
+  Serial.println("breakpoint released");
+}
+
 // Judge the half that just strobed and answer for it. Her
 // serial diary (bench diagnostics, 2026-12-17) says what
 // she saw: the wire address, the enable, and her verdict.
 static void judgeAndAnswer() {
+  breakpointAtStrobe();
   halfWaiting = false;
   Serial.print("strobe: half ");
   Serial.print(lastHalfSize);
@@ -174,10 +209,11 @@ void setup() {
   }
   pinMode(ENABLE_PIN, INPUT);
   pinMode(COMMO_PIN, INPUT);
-  for (int i = 0; i < ALDONES_STONE_BITS; i++) {
+  for (int i = 0; i < 3; i++) {
     pinMode(COUNTER_PIN[i], OUTPUT);
     digitalWrite(COUNTER_PIN[i], LOW);  // parked until tier 2
   }
+  pinMode(BREAK_PIN, INPUT_PULLDOWN);   // raised by a jumper to 3V3
   // Keep the tower's network. The lamp lights once it is up.
   Serial.begin(115200);
   WiFi.mode(WIFI_AP);
