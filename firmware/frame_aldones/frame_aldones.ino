@@ -195,6 +195,10 @@ void setup() {
   // Keep the tower's network. The lamp lights once it is up.
   WiFi.mode(WIFI_AP);
   WiFi.softAP(WIFI_SSID);
+  // No modem sleep: a dozing chip drops the USB-JTAG probe
+  // mid-session (bench finding, 2026-12-17), and a stone on
+  // bench power has nothing to save.
+  WiFi.setSleep(false);
   udp.begin(ALDONES_UDP_PORT);
   digitalWrite(LED_PIN, LOW);
 }
