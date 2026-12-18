@@ -26,10 +26,11 @@
 //                 parked low in this edition)
 //   breakpoint    D1   (the fourth counter line, borrowed
 //                 for the bench: raise it with a jumper to
-//                 3V3 and she stops at the strobe, prints
-//                 the wires as they stand, and waits until
-//                 the line drops; Andrew's debugger, built
-//                 into the stone, 2026-12-17)
+//                 3V3 and she stops before anything else,
+//                 first in setup and first in every loop
+//                 pass, until the line drops; Andrew's
+//                 debugger, built into the stone,
+//                 2026-12-17)
 //
 // The load, from her side (Signals.h, Status.h): the Keeper
 // sets her address on the wires, holds the commo low, and
@@ -78,7 +79,20 @@ static const int ADDR_PIN[ALDONES_ADDRESS_BITS] = {D0, D2, D3, D4, D5};
 static const int ENABLE_PIN = D6;       // in: high connects
 static const int COMMO_PIN  = D7;       // open-drain, both ways
 static const int COUNTER_PIN[3] = {D8, D9, D10};  // parked low
-static const int BREAK_PIN = D1;        // in: raised = stop at the strobe
+static const int BREAK_PIN = D1;        // in: raised = stop before anything else
+
+// The bench breakpoint, and the first code she runs.
+// Inline, per Andrew's ruling: it compiles as it stands,
+// defined before its use, with no prototype games. Raised
+// D1 parks her here, at the front door of setup and at the
+// head of every loop pass, until the line drops: a still
+// point the JTAG probe can always reach, whatever state
+// the rest of the code is in.
+static inline void breakpointWait() {
+  while (digitalRead(BREAK_PIN) == HIGH) {
+    delay(10);
+  }
+}
 static const int LED_PIN = 15;          // GPIO15, active low
 
 // Grace after the strobe for the repeat copy to land.
@@ -145,26 +159,8 @@ static void pulseVerdict(int pulses) {
   pinMode(COMMO_PIN, INPUT);
 }
 
-// The bench breakpoint. Inline, per Andrew's ruling: it
-// compiles as it stands, defined before its use, with no
-// prototype games. Called at the strobe, before judging:
-// if D1 is raised, she parks here until the line drops,
-// a still point for the JTAG probe to find her at. While
-// she waits, the Keeper's verdict window runs out and the
-// Keeper answers no report; that is the price of the stop,
-// not a fault. (The serial diary that once printed here
-// was ripped out 2026-12-17 at Andrew's ruling: the frame
-// stone is debugged by JTAG, not by serial.)
-static inline void breakpointAtStrobe() {
-  if (digitalRead(BREAK_PIN) != HIGH) return;
-  while (digitalRead(BREAK_PIN) == HIGH) {
-    delay(10);
-  }
-}
-
 // Judge the half that just strobed and answer for it.
 static void judgeAndAnswer() {
-  breakpointAtStrobe();
   halfWaiting = false;
   if (!addressedToMe()) return;         // silence: no report
   bool ok;
@@ -180,6 +176,10 @@ static void judgeAndAnswer() {
 }
 
 void setup() {
+  // The first code in the sketch: the breakpoint pin's own
+  // mode, then the stop itself. Nothing runs before these.
+  pinMode(BREAK_PIN, INPUT_PULLDOWN);   // raised by a jumper to 3V3
+  breakpointWait();
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, HIGH);
   for (int i = 0; i < ALDONES_ADDRESS_BITS; i++) {
@@ -191,7 +191,6 @@ void setup() {
     pinMode(COUNTER_PIN[i], OUTPUT);
     digitalWrite(COUNTER_PIN[i], LOW);  // parked until tier 2
   }
-  pinMode(BREAK_PIN, INPUT_PULLDOWN);   // raised by a jumper to 3V3
   // Keep the tower's network. The lamp lights once it is up.
   WiFi.mode(WIFI_AP);
   WiFi.softAP(WIFI_SSID);
@@ -204,6 +203,9 @@ void setup() {
 }
 
 void loop() {
+  // First in every pass, as in setup: the stop comes
+  // before anything else she does.
+  breakpointWait();
   // The strobe is the commo rising: the Keeper let go. Watch
   // for it first, before the packet work: the strobe can
   // outrun the half's arrival in her loop, so the edge is
