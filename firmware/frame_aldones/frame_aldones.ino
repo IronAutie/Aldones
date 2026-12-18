@@ -174,6 +174,19 @@ void setup() {
 }
 
 void loop() {
+  // The strobe is the commo rising: the Keeper let go. Watch
+  // for it first, before the packet work: the strobe can
+  // outrun the half's arrival in her loop, so the edge is
+  // recorded when it happens and the grace below covers a
+  // half still landing. (First bench run, 2026-12-17: gating
+  // the edge on a half already waiting lost the strobe and
+  // the stone stayed silent.)
+  int commo = digitalRead(COMMO_PIN);
+  if (lastCommo == LOW && commo == HIGH && !strobePending) {
+    strobePending = true;
+    strobeMs = millis();
+  }
+  lastCommo = commo;
   // Collect halves as they land; keep the latest copy.
   int packetSize = udp.parsePacket();
   if (packetSize > 0) {
@@ -183,16 +196,10 @@ void loop() {
       halfWaiting = true;
     }
   }
-  // The strobe is the commo rising: the Keeper let go.
-  int commo = digitalRead(COMMO_PIN);
-  if (lastCommo == LOW && commo == HIGH && halfWaiting && !strobePending) {
-    strobePending = true;
-    strobeMs = millis();
-  }
-  lastCommo = commo;
-  // Judge once the repeat has had its grace to land.
+  // Judge once the repeat has had its grace to land. A
+  // strobe with no half behind it is not hers to answer.
   if (strobePending && millis() - strobeMs >= STROBE_GRACE_MS) {
     strobePending = false;
-    judgeAndAnswer();
+    if (halfWaiting) judgeAndAnswer();
   }
 }
