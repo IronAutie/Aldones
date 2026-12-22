@@ -13,6 +13,10 @@ public:
   {
     _t = t;
   }
+
+
+  bool is_checksum_match () override;
+  bool is_magic_match    () override;
 };
 
 

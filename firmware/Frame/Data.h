@@ -4,10 +4,11 @@
 typedef
 struct
 {
+    unsigned long long checksum;
     char16_t magic [4];
     char16_t kiai  [4];
-    unsigned long long checksum;
     unsigned long long reserve; 
+    unsigned char data [1024];
 }
 DataFields;
 

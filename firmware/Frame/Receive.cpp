@@ -36,14 +36,18 @@ void receive ()
   if (! targeting_packet.has_buffer ())
     return;
 
-  if (! data_packet.has_buffer ())     
+  if (! data_packet.has_buffer      ())     
     return;
+  
+  if (   data_packet.is_magic_match    () 
+      && data_packet.is_checksum_match ()
+     )
+    lines.commo.verdict_success ();
+  else
+    lines.commo.verdict_failure ();
 
-// TODO: PUT JUDGE CODE HERE
+   // TODO: what to do with the data in the packets ?
 
-   lines.commo.verdict_success ();   // or verdict_failure ()
-
-   targeting_packet.clear ();
-   data_packet.clear ();
+   // targeting_packet.clear ();  // TODO: when done.
+   // data_packet.clear ();       // TODO: when done.
 }
-
