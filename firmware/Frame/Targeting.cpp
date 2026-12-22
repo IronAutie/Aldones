@@ -1,4 +1,1 @@
-#include "Targeting.h"
-
-
-Targeting targeting;
+../Shared/Targeting.cpp
